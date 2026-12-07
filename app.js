@@ -191,14 +191,12 @@ pages.agents = () => {
       : `<input type="text" data-ain="${q.k}" value="${esc(vals[q.k] || "")}">`}</label>`).join("")}
     <h3 style="margin-top:14px">Qanday ishga tushiriladi</h3>
     <ol class="small" style="margin:0 0 12px;padding-left:20px">
-      <li>Pastdagi tugmani bosing — topshiriq nusxalanadi va tanlangan AI yangi oynada ochiladi.</li>
+      <li>Pastdagi tugmani bosing — topshiriq nusxalanadi va Claude yangi oynada ochiladi. Claude Code ishlatsangiz, \"Faqat nusxalash\" ni bosib, topshiriqni Claude Code'ga qo'ying.</li>
       <li>Xabar maydoniga qo'ying (Ctrl+V) va yuboring. Internet qidiruvi yoqilganiga ishonch hosil qiling.</li>
       <li>Agent bilan suhbatni davom ettiring, muhim natijalarni pastdagi daftarga va trekerga yozib qo'ying.</li>
     </ol>
     <div class="row">
       <button class="btn primary" data-act="go" data-url="https://claude.ai/new">Nusxalash va Claude'ni ochish</button>
-      <button class="btn" data-act="go" data-url="https://chatgpt.com/">ChatGPT</button>
-      <button class="btn" data-act="go" data-url="https://gemini.google.com/app">Gemini</button>
       <button class="btn" data-copy="agentPrompt">Faqat nusxalash</button>
     </div>
     <details style="margin-top:14px"><summary class="small muted" style="cursor:pointer">Agentga yuboriladigan to'liq topshiriqni ko'rish</summary>

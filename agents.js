@@ -1,6 +1,6 @@
 // Qobiljon uchun savolnoma va agentlar.
 // Har bir agent — tayyor professional topshiriq: unga savolnomadagi ma'lumotlar avtomatik qo'shiladi
-// va Claude / ChatGPT / Gemini'da (internet qidiruvi bilan) ishga tushiriladi.
+// va Claude'da (internet qidiruvi bilan) ishga tushiriladi.
 
 const ME_SECTIONS = [
   { title: "Asosiy ma'lumotlar", fields: [
