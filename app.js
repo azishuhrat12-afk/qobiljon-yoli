@@ -97,6 +97,10 @@ pages.home = () => {
   <h2>Yaqinlashayotgan muddatlar</h2>
   <div class="card">${upcoming.length ? upcoming.map(a => `<div class="chk"><span class="tag ${daysLeft(a.deadline) <= 14 ? "warn" : ""}">${daysLeft(a.deadline)} kun</span><label>${esc(a.name)} <span class="muted small">— ${fmtDate(a.deadline)}</span></label></div>`).join("")
     : `<p class="muted" style="margin:0">Hozircha muddat belgilanmagan. <a href="#grants">Grantlar</a> yoki <a href="#tracker">treker</a> bo'limidan ariza qo'shing.</p>`}</div>
+  <h2>Otamga yuborish</h2>
+  <div class="card"><p class="muted small">Barcha ma'lumotlaringizni bitta fayl qilib oling va otangizga (Telegram yoki pochta orqali) yuboring. Fayl ikki qismdan iborat: ochib o'qish uchun va shu platformaga qayta yuklash uchun.</p>
+    <div class="row"><button class="btn primary" data-act="sendDad">Ma'lumotlarni fayl qilib olish</button><button class="btn" data-act="tg">Telegram'ni ochish</button></div>
+    <p class="muted small" style="margin:10px 0 0">Tartib: 1) yuqoridagi tugmani bosing — ikkita fayl yuklanadi; 2) Telegram'da otangizga ikkala faylni ham jo'nating.</p></div>
   <h2>Ma'lumotlarni saqlab qo'yish</h2>
   <div class="card"><p class="muted small">Belgilar va arizalar faqat shu brauzerda saqlanadi. Brauzer tarixi tozalansa yo'qoladi — vaqti-vaqti bilan zaxira nusxa oling.</p>
     <div class="row"><button class="btn" data-act="export">Zaxira nusxani yuklab olish</button>
@@ -404,6 +408,36 @@ function download(name, text, type) {
   setTimeout(() => URL.revokeObjectURL(a.href), 1000);
 }
 
+// ---------- Otamga yuborish: o'qiladigan hisobot ----------
+function buildReport() {
+  const today = new Date().toISOString().slice(0, 10);
+  const row = (dt, dd) => `<tr><th>${esc(dt)}</th><td>${esc(dd || "—").replace(/\n/g, "<br>")}</td></tr>`;
+  const sec = (title, rows) => rows ? `<h2>${esc(title)}</h2><table>${rows}</table>` : "";
+  const me = sec("Men haqimda", ME_FIELDS.map(f => row(f.l, state.me[f.k])).join(""));
+  const tr = TRACKS.find(t => t.id === state.track);
+  const roadIds = trackIds(FOUNDATION).concat(tr ? trackIds(tr) : []);
+  const rp = progress(roadIds), sp = progress(START_STEPS.map(s => "start_" + s.id));
+  const prog = sec("Rivojlanish", row("Tanlangan yo'nalish", tr ? tr.name : "tanlanmagan") +
+    row("Birinchi qadamlar", `${sp.done} / ${sp.total} (${sp.pct}%)`) +
+    row("Yo'l xaritasi", `${rp.done} / ${rp.total} (${rp.pct}%)`));
+  const apps = state.apps.length ? sec("Arizalar", "<tr><th>Nomi</th><th>Turi</th><th>Muddat</th><th>Holat</th></tr>" +
+    state.apps.map(a => `<tr><td>${esc(a.name)}</td><td>${esc(a.type)}</td><td>${esc(fmtDate(a.deadline))}</td><td>${esc(a.status)}</td></tr>`).join("")) : "";
+  const pj = state.pf.projects.filter(p => (p.name || "").trim());
+  const pf = sec("Portfolio", row("Ism", state.pf.name) + row("Email", state.pf.email) +
+    row("GitHub", state.pf.github) + row("LinkedIn", state.pf.linkedin) + row("Ko'nikmalar", state.pf.skills) +
+    (pj.length ? row("Loyihalar", pj.map(p => `• ${p.name} — ${p.desc} (${p.tech}) ${p.link}`).join("\n")) : ""));
+  const notes = AGENTS.filter(a => (state.agentNotes[a.id] || "").trim());
+  const an = notes.length ? sec("Agentlar daftaridagi yozuvlar", notes.map(a => row(a.name, state.agentNotes[a.id])).join("")) : "";
+  return `<!DOCTYPE html><html lang="uz"><head><meta charset="utf-8"><title>${esc(OWNER)} — ma'lumotlar (${today})</title>
+<style>body{font:15px/1.6 "Segoe UI",system-ui,sans-serif;color:#1c2330;max-width:820px;margin:30px auto;padding:0 20px;background:#fafaf7}
+h1{margin:0 0 4px}h2{margin:26px 0 8px;font-size:17px;border-bottom:2px solid #0f6b5c;padding-bottom:4px;color:#0f6b5c}
+table{width:100%;border-collapse:collapse;margin-bottom:8px}th,td{text-align:left;vertical-align:top;padding:7px 8px;border-bottom:1px solid #e5e2da}
+th{width:230px;color:#555;font-weight:600}.muted{color:#888;font-size:13px}</style></head>
+<body><h1>${esc(OWNER)} — ma'lumotlari</h1><p class="muted">Inha universiteti · ${esc(P.major)} · fayl sanasi: ${today}</p>
+${me}${prog}${apps}${pf}${an}
+<p class="muted" style="margin-top:30px">Bu fayl "${esc(OWNER)}ning yo'li" platformasidan yuklab olingan. Platformaga qayta yuklash uchun yoniga berilgan .json faylidan foydalaning.</p></body></html>`;
+}
+
 // ---------- Marshrut ----------
 function current() { const h = location.hash.slice(1); return pages[h] ? h : "home"; }
 function render() {
@@ -504,6 +538,14 @@ document.addEventListener("click", e => {
     const out = {}; KEYS.forEach(k => out[k] = S.get(k, null));
     download(USER_ID + "-zaxira.json", JSON.stringify(out, null, 2), "application/json");
   }
+  else if (d.act === "sendDad") {
+    const today = new Date().toISOString().slice(0, 10);
+    const out = {}; KEYS.forEach(k => out[k] = S.get(k, null));
+    download(`${USER_ID}-malumot-${today}.html`, buildReport(), "text/html");
+    setTimeout(() => download(`${USER_ID}-malumot-${today}.json`, JSON.stringify(out, null, 2), "application/json"), 400);
+    toast("Ikki fayl yuklandi — endi otangizga yuboring");
+  }
+  else if (d.act === "tg") window.open("https://web.telegram.org/", "_blank", "noopener");
 });
 
 document.addEventListener("submit", e => {
