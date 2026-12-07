@@ -5,7 +5,8 @@
 const ME_SECTIONS = [
   { title: "Asosiy ma'lumotlar", fields: [
     { k: "name", l: "Ism familiya (pasportdagi inglizcha yozilishi)", e: "Full name" },
-    { k: "grad", l: "Bitirish yili", e: "Expected graduation year", def: "2028" },
+    { k: "year", l: "Nechanchi kursda o'qiysiz?", e: "Current year of study", def: P.year },
+    { k: "grad", l: "Bitirish yili", e: "Expected graduation year", def: P.grad },
     { k: "gpa", l: "Hozirgi GPA (masalan: 3.9 / 4.5)", e: "Current GPA" },
     { k: "english", l: "Ingliz tili darajasi yoki IELTS / TOEFL bali", e: "English level / IELTS / TOEFL" },
     { k: "langs", l: "Boshqa tillar va darajasi (koreys, yapon, nemis...)", e: "Other languages" }
@@ -32,11 +33,13 @@ const ME_SECTIONS = [
   ]}
 ];
 
-const AGENT_CONTEXT =
-`CONTEXT
-You are one of a team of specialist agents on a personal career platform built for one person: ${OWNER}, a third-year Computer Science undergraduate at Inha University in Tashkent (Uzbekistan), graduating in 2028. His two parallel goals:
-1) NOW: build real experience and a strong portfolio — projects, open source, hackathons, internships, light paid work — while learning programming languages.
-2) 2028: enter a master's programme in Japan, South Korea, Europe or Australia on a 100% (fully funded) scholarship, and grow into a top-tier computer scientist.`;
+function agentContext(me) {
+  const year = String(me.year || "").trim(), grad = String(me.grad || "").trim();
+  return `CONTEXT
+You are one of a team of specialist agents on a personal career platform built for one person: ${OWNER}, an undergraduate student${year ? " (year " + year + ")" : ""} majoring in ${P.major} at Inha University in Tashkent (Uzbekistan)${grad ? ", graduating in " + grad : ""}. His two parallel goals:
+1) NOW: build real experience and a strong portfolio — projects, open source, hackathons, internships, light paid work — while learning programming languages and the core of his field.
+2) AFTER GRADUATION: enter a master's programme in Japan, South Korea, Europe or Australia on a 100% (fully funded) scholarship, and grow into a top-tier specialist in his field.`;
+}
 
 const AGENT_RULES =
 `WORKING RULES
@@ -62,13 +65,13 @@ TASK: Audit his LinkedIn profile text below section by section (photo/banner gui
   { id: "courses", icon: "📚", name: "Kurslar agenti",
     desc: "Darajangiz va maqsadingizga mos bepul kurslarni topadi, tartiblab, haftalik o'quv rejasiga aylantiradi. Bepul sertifikat va talabalar uchun imtiyozlarni ham qidiradi.",
     asks: [{ k: "topic", l: "Hozir nimani o'rganmoqchisiz?" }, { k: "done", l: "Allaqachon tugatgan kurslaringiz", big: 1 }],
-    role: `ROLE: Computer science curriculum designer who knows the best free learning resources in the world.
+    role: `ROLE: Computer science and AI curriculum designer who knows the best free learning resources in the world.
 TASK: Find free (or free-to-audit / financial-aid) courses that fit his current level and target direction — university courses (MIT, Stanford, Harvard, Helsinki, KAIST), vendor programmes (Google, AWS, Microsoft, Meta), and student benefits (GitHub Student Developer Pack and similar). Verify each is currently available and free. Order them into a learning path with prerequisites, hours required and what he will be able to build afterwards. Attach one small project to every course so that learning produces portfolio pieces. Skip anything he has already finished. Limit active courses to two at a time and produce a weekly schedule that fits his available hours.` },
   { id: "grants", icon: "🎓", name: "Magistratura va grant agenti",
     desc: "Yaponiya, Koreya, Yevropa va Avstraliyadagi 100% grantlarni qidiradi, talablarga mosligingizni tekshiradi, muddatlar jadvalini tuzadi va hujjatlar (motivatsion xat, professorga xat) bilan yordam beradi.",
     asks: [{ k: "focus", l: "Qaysi davlat yoki dasturni chuqurroq ko'rib chiqish kerak? (ixtiyoriy)" }, { k: "draft", l: "Tekshirtirmoqchi bo'lgan matn: motivatsion xat, professorga xat (ixtiyoriy)", big: 1 }],
     role: `ROLE: Graduate admissions and scholarship advisor specialising in fully funded master's programmes in Japan, South Korea, Europe and Australia for applicants from Uzbekistan.
-TASK: Search for scholarships and programmes that cover 100% of tuition AND living costs for a master's in his field, for enrolment in autumn 2028 (and spring 2029 where relevant). Cover government scholarships (MEXT, GKS, Erasmus Mundus, DAAD, Stipendium Hungaricum, Eiffel, RTP and others you find), university-funded places (KAIST, POSTECH, UNIST, OIST, ETH, EPFL and others), and professor-funded lab positions. For each: what it covers, exact eligibility for an Uzbek citizen, GPA and language thresholds, required documents, the most recent official deadline and the expected next one, competitiveness, and the official link. Say clearly where full funding is realistic only for research degrees (as in Australia). Compare his profile to each and sort them into dream / realistic / safe. Produce a month-by-month timeline from now until submission, including when to take IELTS, when to contact professors and when to request recommendation letters. When he pastes a draft, edit it rigorously and explain every change.` },
+TASK: Search for scholarships and programmes that cover 100% of tuition AND living costs for a master's in his field, for enrolment in the autumn after he graduates (and the following spring where relevant). Cover government scholarships (MEXT, GKS, Erasmus Mundus, DAAD, Stipendium Hungaricum, Eiffel, RTP and others you find), university-funded places (KAIST, POSTECH, UNIST, OIST, ETH, EPFL and others), and professor-funded lab positions. For each: what it covers, exact eligibility for an Uzbek citizen, GPA and language thresholds, required documents, the most recent official deadline and the expected next one, competitiveness, and the official link. Say clearly where full funding is realistic only for research degrees (as in Australia). Compare his profile to each and sort them into dream / realistic / safe. Produce a month-by-month timeline from now until submission, including when to take IELTS, when to contact professors and when to request recommendation letters. When he pastes a draft, edit it rigorously and explain every change.` },
   { id: "income", icon: "💰", name: "Qo'shimcha daromad agenti",
     desc: "Ko'nikmalaringizga mos yengil pullik ishlar, frilans buyurtmalar va masofaviy yarim stavka ishlarni qidiradi, birinchi mijozni topish rejasini tuzadi.",
     asks: [{ k: "offer", l: "Qanday xizmat ko'rsata olasiz? (sayt, Telegram bot, skript, repetitorlik...)" }, { k: "pay", l: "To'lovni qanday qabul qila olasiz? (karta, Payoneer...)" }],

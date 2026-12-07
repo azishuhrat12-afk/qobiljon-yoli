@@ -105,3 +105,9 @@ textarea.tpl { min-height: 150px; font-family: Consolas, monospace; font-size: 1
   .split, .form-grid { grid-template-columns: 1fr; }
   iframe.preview { position: static; height: 480px; }
 }
+
+.who { display: flex; gap: 6px; margin: 0 6px 16px; }
+.who a { flex: 1; text-align: center; padding: 6px 8px; border: 1px solid var(--line); border-radius: 99px; font-size: 13px; color: var(--ink); text-decoration: none; }
+.who a.on { background: var(--accent); border-color: var(--accent); color: #fff; font-weight: 600; }
+@media (prefers-color-scheme: dark) { .who a.on { color: #0c1512; } }
+body.choose #nav, body.choose .side-note { display: none; }

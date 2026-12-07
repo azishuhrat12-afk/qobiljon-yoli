@@ -1,4 +1,19 @@
-const OWNER = "Qobiljon";
+// Platforma ikki kishi uchun: har birining ma'lumoti alohida saqlanadi.
+const PROFILES = {
+  qobiljon: { name: "Qobiljon", major: "Computer Science", year: "3", grad: "2028", track: "" },
+  barkamol: { name: "Barkamol", major: "Artificial Intelligence", year: "", grad: "", track: "ai" }
+};
+const USER_ID = (() => {
+  const u = new URLSearchParams(location.search).get("u");
+  try {
+    if (PROFILES[u]) { localStorage.setItem("ky_user", u); return u; }
+    const s = localStorage.getItem("ky_user");
+    if (PROFILES[s]) return s;
+  } catch (e) { if (PROFILES[u]) return u; }
+  return "";
+})();
+const P = PROFILES[USER_ID] || { name: "", major: "", year: "", grad: "", track: "" };
+const OWNER = P.name;
 // Barcha ma'lumotlar shu faylda. Yangi kurs, vakansiya sayti yoki grant qo'shish uchun
 // shu ro'yxatlarga yangi qator qo'shish kifoya.
 
@@ -305,13 +320,17 @@ const GRANTS = [
     tip: "Texnik emas, liderlik dasturi — lekin CS bitiruvchilari ham ko'p." }
 ];
 
-const GRANT_TIMELINE = [
-  { when: "Hozir – 2027 yil yozi (3-kurs)", what: "GPA ni maksimal ko'tarish. IELTS ga tayyorlanish. 2–3 ta kuchli loyiha. Professor bilan tadqiqotga qo'shilish. Ko'ngillilik va liderlik tajribasi yig'ish." },
-  { when: "2027 yil yoz", what: "IELTS topshirish (maqsad 7.0). Davlat va universitetlar ro'yxatini tuzish (10–15 ta). Amaliyot o'tash. Tavsiyanoma yozadigan 2–3 ustozni aniqlash." },
-  { when: "2027 yil sentabr – dekabr (4-kurs boshi)", what: "Motivatsion xat va CV yozish. Erasmus Mundus, Chevening, DAAD, ETH, AQSh universitetlariga topshirish. Avstraliya RTP turiga topshirish. Koreya, Yaponiya va Avstraliyadagi professorlarga xat yozish." },
-  { when: "2028 yil yanvar – aprel", what: "Türkiye Bursları, Stipendium Hungaricum, GKS, MEXT (elchixona) ga topshirish. Suhbatlarga tayyorlanish." },
-  { when: "2028 yil may – avgust", what: "Natijalar, diplom olish, viza hujjatlari. Italiya DSU granti arizasi. \"El-yurt umidi\" tanlovini kuzatish." }
-];
+function grantTimeline(G) {
+  const prev = G ? `${G - 1} yil` : "Bitirishdan oldingi yil";
+  const last = G ? `${G} yil` : "Bitirish yili";
+  return [
+    { when: `Hozir – ${prev} yozi`, what: "GPA ni maksimal ko'tarish. IELTS ga tayyorlanish. 2–3 ta kuchli loyiha. Professor bilan tadqiqotga qo'shilish. Ko'ngillilik va liderlik tajribasi yig'ish." },
+    { when: `${prev} yoz`, what: "IELTS topshirish (maqsad 7.0). Davlat va universitetlar ro'yxatini tuzish (10–15 ta). Amaliyot o'tash. Tavsiyanoma yozadigan 2–3 ustozni aniqlash." },
+    { when: `${prev} sentabr – dekabr (oxirgi kurs boshi)`, what: "Motivatsion xat va CV yozish. Erasmus Mundus, Chevening, DAAD, ETH, AQSh universitetlariga topshirish. Avstraliya RTP turiga topshirish. Koreya, Yaponiya va Avstraliyadagi professorlarga xat yozish." },
+    { when: `${last} yanvar – aprel`, what: "Türkiye Bursları, Stipendium Hungaricum, GKS, MEXT (elchixona) ga topshirish. Suhbatlarga tayyorlanish." },
+    { when: `${last} may – avgust`, what: "Natijalar, diplom olish, viza hujjatlari. Italiya DSU granti arizasi. \"El-yurt umidi\" tanlovini kuzatish." }
+  ];
+}
 
 const GRANT_DOCS = [
   "Xalqaro pasport (muddati kamida 2 yil qolgan)",

@@ -1,19 +1,27 @@
 // ---------- Saqlash ----------
+const PFX = "ky_" + USER_ID + "_";
 const S = {
-  get(k, d) { try { const v = localStorage.getItem("ky_" + k); return v ? JSON.parse(v) : d; } catch (e) { return d; } },
-  set(k, v) { try { localStorage.setItem("ky_" + k, JSON.stringify(v)); } catch (e) {} }
+  get(k, d) { try { const v = localStorage.getItem(PFX + k); return v ? JSON.parse(v) : d; } catch (e) { return d; } },
+  set(k, v) { try { localStorage.setItem(PFX + k, JSON.stringify(v)); } catch (e) {} }
 };
 const KEYS = ["checks", "track", "apps", "pf", "me", "agentIn", "agentNotes"];
 const ME_FIELDS = ME_SECTIONS.flatMap(x => x.fields);
 const ME_DEFAULT = Object.fromEntries(ME_FIELDS.map(f => [f.k, f.def || ""]));
+// Birinchi versiyada saqlangan ma'lumotlarni Qobiljon profiliga ko'chirish
+if (USER_ID === "qobiljon") try {
+  if (!localStorage.getItem("ky_migrated")) {
+    KEYS.forEach(k => { const v = localStorage.getItem("ky_" + k); if (v !== null && localStorage.getItem(PFX + k) === null) localStorage.setItem(PFX + k, v); });
+    localStorage.setItem("ky_migrated", "1");
+  }
+} catch (e) {}
 const DEFAULT_PF = {
-  name: "", title: "Computer Science Student", about: "", email: "", github: "", linkedin: "", location: "Tashkent, Uzbekistan",
-  skills: "", edu: "Inha University in Tashkent — BSc in Computer Science (2024–2028)",
+  name: "", title: P.major + " Student", about: "", email: "", github: "", linkedin: "", location: "Tashkent, Uzbekistan",
+  skills: "", edu: `Inha University in Tashkent — BSc in ${P.major}` + (P.grad ? ` (expected ${P.grad})` : ""),
   projects: [{ name: "", desc: "", tech: "", link: "" }]
 };
 const state = {
   checks: S.get("checks", {}),
-  track: S.get("track", ""),
+  track: S.get("track", P.track),
   apps: S.get("apps", []),
   pf: Object.assign({}, DEFAULT_PF, S.get("pf", {})),
   me: Object.assign({}, ME_DEFAULT, S.get("me", {})),
@@ -69,13 +77,13 @@ pages.home = () => {
   const mp = meProgress();
   return `
   <h1>${hello}</h1>
-  <p class="lead">Bu platforma faqat siz uchun qurilgan. Maqsad bitta: kuchli dasturchi bo'lib yetishish va 2028 yilda 100% grant bilan magistraturaga kirish.</p>
+  <p class="lead">Bu platforma faqat siz uchun qurilgan. Maqsad bitta: o'z sohangizning kuchli mutaxassisi bo'lib yetishish va ${gradYear() ? gradYear() + " yilda" : "bitirgach"} 100% grant bilan magistraturaga kirish.</p>
   ${mp.pct < 100 ? `<div class="tip" style="margin-bottom:16px">Savolnoma ${mp.pct}% to'ldirilgan. Agentlar sizga aniq maslahat berishi uchun <a href="#me">"Men haqimda"</a> bo'limini to'ldiring.</div>` : ""}
   <div class="grid g2" style="margin-bottom:14px">
     <div class="card"><span class="tag">1-yo'l · hozir</span><h3 style="margin-top:8px">Tajriba va portfolio</h3>
       <p class="small muted">Dasturlash tillarini o'rganish bilan birga loyihalar qilish, xakatonlarda qatnashish, amaliyot va yengil pullik ishlar topish.</p>
       <div class="row"><a class="btn sm" href="#roadmap">Yo'l xaritasi</a><a class="btn sm" href="#jobs">Ish va daromad</a><a class="btn sm" href="#portfolio">Portfolio</a></div></div>
-    <div class="card"><span class="tag warn">2-yo'l · 2028</span><h3 style="margin-top:8px">100% grant bilan magistratura</h3>
+    <div class="card"><span class="tag warn">2-yo'l · ${gradYear() || "bitirgach"}</span><h3 style="margin-top:8px">100% grant bilan magistratura</h3>
       <p class="small muted">Yaponiya, Janubiy Koreya, Yevropa yoki Avstraliya. Buning uchun: yuqori GPA, IELTS 7.0, kuchli loyihalar va tadqiqot tajribasi.</p>
       <div class="row"><a class="btn sm" href="#grants">Grantlar</a><a class="btn sm" href="#tracker">Arizalar</a><a class="btn sm" href="#agents">Agentlar</a></div></div>
   </div>
@@ -159,7 +167,7 @@ pages.linkedin = () => {
   <h2>Tayyor matnlar</h2>
   <p class="muted">Qavs ichidagi joylarni o'zingizga moslab to'ldiring.</p>
   <div class="grid g2">${LINKEDIN_TEMPLATES.map((t, i) => `<div class="card"><div class="row" style="justify-content:space-between;margin-bottom:8px"><h3 style="margin:0">${esc(t.title)}</h3><button class="btn sm" data-copy="tpl${i}">Nusxalash</button></div>
-    <textarea class="tpl" id="tpl${i}">${esc(t.text)}</textarea></div>`).join("")}</div>`;
+    <textarea class="tpl" id="tpl${i}">${esc(P.year === "3" ? t.text.replaceAll("Computer Science", P.major) : t.text.replaceAll("Computer Science", P.major).replaceAll("third-year ", "").replaceAll("a final-year", "a final-year"))}</textarea></div>`).join("")}</div>`;
 };
 
 pages.me = () => {
@@ -206,6 +214,7 @@ pages.agents = () => {
   <div class="card"><label class="f">Agent bergan eng muhim maslahat va rejalarni shu yerga saqlab qo'ying<textarea data-anote="${a.id}" style="min-height:160px">${esc(state.agentNotes[a.id] || "")}</textarea></label></div>`;
 };
 
+function gradYear() { const g = parseInt(state.me.grad, 10); return g > 2000 && g < 2100 ? g : 0; }
 function meProgress() {
   const done = ME_FIELDS.filter(f => String(state.me[f.k] || "").trim()).length;
   return { done, total: ME_FIELDS.length, pct: Math.round(done / ME_FIELDS.length * 100) };
@@ -216,7 +225,7 @@ function buildPrompt(a) {
   const vals = state.agentIn[a.id] || {};
   const extra = a.asks.map(q => `- ${q.l.split(". ")[0].replace(/[?:]$/, "")}: ${String(vals[q.k] || "").trim() || "(not provided)"}`).join("\n");
   const apps = state.apps.length ? state.apps.map(x => `- ${x.name} (${x.type}, ${x.status}${x.deadline ? ", deadline " + x.deadline : ""})`).join("\n") : "- none yet";
-  return [AGENT_CONTEXT, a.role, AGENT_RULES,
+  return [agentContext(state.me), a.role, AGENT_RULES,
     `STUDENT PROFILE (from his own questionnaire)\n${profile}\n- Chosen track on the platform: ${tr ? tr.name : "not chosen yet"}\n- Today's date: ${new Date().toISOString().slice(0, 10)}`,
     `HIS INPUT FOR THIS SESSION\n${extra}`,
     `APPLICATIONS ALREADY IN HIS TRACKER\n${apps}`].join("\n\n");
@@ -279,8 +288,9 @@ pages.portfolio = () => {
 pages.grants = () => `
   <h1>Magistratura grantlari</h1>
   <p class="lead">To'liq yoki deyarli to'liq moliyalashtiriladigan dasturlar. Muddatlar har yili biroz o'zgaradi — topshirishdan oldin rasmiy saytdan aniq sanani tekshiring.</p>
-  <h2>2028 yil kuzida o'qishni boshlash uchun reja</h2>
-  <div class="card"><div class="timeline">${GRANT_TIMELINE.map(t => `<div><b>${esc(t.when)}</b><br><span class="muted">${esc(t.what)}</span></div>`).join("")}</div></div>
+  <h2>${gradYear() ? gradYear() + " yil kuzida" : "Bitirgan yili kuzda"} o'qishni boshlash uchun reja</h2>
+  ${gradYear() ? "" : `<div class="tip">Aniq sanalarni ko'rish uchun <a href="#me">"Men haqimda"</a> bo'limida bitirish yilingizni kiriting.</div>`}
+  <div class="card"><div class="timeline">${grantTimeline(gradYear()).map(t => `<div><b>${esc(t.when)}</b><br><span class="muted">${esc(t.what)}</span></div>`).join("")}</div></div>
   <h2>Grantlar ro'yxati</h2>
   <div class="chips">${GRANT_REGIONS.map(r => `<button class="chip ${r === state.grantRegion ? "on" : ""}" data-greg="${esc(r)}">${esc(r)}</button>`).join("")}</div>
   <div class="grid g2">${GRANTS.map((g, i) => ({ g, i })).filter(x => state.grantRegion === "Hammasi" || x.g.r === state.grantRegion).map(({ g, i }) => `
@@ -402,7 +412,7 @@ function render() {
   document.querySelectorAll("[data-nav]").forEach(a => a.classList.toggle("active", a.dataset.nav === pg));
   if (pg === "portfolio") updatePreview();
 }
-window.addEventListener("hashchange", () => { render(); window.scrollTo(0, 0); });
+window.addEventListener("hashchange", () => { if (USER_ID) { render(); window.scrollTo(0, 0); } });
 
 // ---------- Hodisalar ----------
 document.addEventListener("change", e => {
@@ -492,7 +502,7 @@ document.addEventListener("click", e => {
   }
   else if (d.act === "export") {
     const out = {}; KEYS.forEach(k => out[k] = S.get(k, null));
-    download("qobiljon-zaxira.json", JSON.stringify(out, null, 2), "application/json");
+    download(USER_ID + "-zaxira.json", JSON.stringify(out, null, 2), "application/json");
   }
 });
 
@@ -504,4 +514,17 @@ document.addEventListener("submit", e => {
   S.set("apps", state.apps); render(); toast("Ariza qo'shildi");
 });
 
-render();
+// ---------- Profil tanlash ----------
+function who() {
+  $("#who").innerHTML = Object.entries(PROFILES).map(([id, p]) => `<a href="?u=${id}" class="${id === USER_ID ? "on" : ""}">${esc(p.name)}</a>`).join("");
+}
+if (USER_ID) {
+  document.title = OWNER + "ning yo'li";
+  $("#brandName").textContent = OWNER + "ning yo'li";
+  $("#brandLogo").textContent = OWNER[0];
+  who(); render();
+} else {
+  document.body.classList.add("choose");
+  $("#main").innerHTML = `<h1>Kim kirmoqda?</h1><p class="lead">Har biringizning rejangiz, javoblaringiz va arizalaringiz alohida saqlanadi. O'z ismingizni tanlang.</p>
+    <div class="grid g3">${Object.entries(PROFILES).map(([id, p]) => `<a class="card track" href="?u=${id}" style="text-decoration:none"><div class="logo" style="margin-bottom:10px">${esc(p.name[0])}</div><h3>${esc(p.name)}</h3><p class="small muted" style="margin:0">${esc(p.major)}</p></a>`).join("")}</div>`;
+}
